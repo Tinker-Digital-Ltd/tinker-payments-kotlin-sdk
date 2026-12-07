@@ -3,15 +3,38 @@ package co.ke.tinker.webhook
 import co.ke.tinker.exception.InvalidPayloadException
 import co.ke.tinker.exception.WebhookException
 import co.ke.tinker.model.Transaction
+import com.fasterxml.jackson.core.JsonGenerator
+import com.fasterxml.jackson.databind.JsonSerializer
 import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.SerializerProvider
+import com.fasterxml.jackson.databind.module.SimpleModule
 import com.fasterxml.jackson.module.kotlin.KotlinModule
 import com.fasterxml.jackson.module.kotlin.readValue
+import java.math.BigDecimal
 import java.nio.charset.StandardCharsets
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 class WebhookHandler {
     private val objectMapper = ObjectMapper().registerModule(KotlinModule.Builder().build())
+    private val signingMapper = ObjectMapper().registerModule(
+        SimpleModule().addSerializer(
+            Double::class.javaObjectType,
+            object : JsonSerializer<Double>() {
+                override fun serialize(value: Double, generator: JsonGenerator, provider: SerializerProvider) {
+                    val number = BigDecimal(value.toString()).stripTrailingZeros()
+                    val exponent = number.precision() - number.scale() - 1
+                    if (number.signum() == 0 || exponent in -6..20) {
+                        generator.writeNumber(number.toPlainString())
+                        return
+                    }
+                    val digits = number.unscaledValue().abs().toString()
+                    val mantissa = (if (number.signum() < 0) "-" else "") + digits[0] + (if (digits.length > 1) "." + digits.substring(1) else "")
+                    generator.writeNumber(mantissa + "e" + (if (exponent < 0) "-" else "+") + kotlin.math.abs(exponent))
+                }
+            },
+        ),
+    )
 
     fun handle(payload: String): WebhookEvent {
         val data: Map<String, Any?>
@@ -59,7 +82,7 @@ class WebhookHandler {
                 "data" to sortMaps(event.rawData),
                 "meta" to sortMaps(event.rawMeta),
             )
-            val encoded = objectMapper.writeValueAsString(payloadWithoutSecurity)
+            val encoded = signingMapper.writeValueAsString(payloadWithoutSecurity)
                 .replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
                 .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
             val computed = "sha256=${hmacSha256Hex(encoded, webhookSecret)}"

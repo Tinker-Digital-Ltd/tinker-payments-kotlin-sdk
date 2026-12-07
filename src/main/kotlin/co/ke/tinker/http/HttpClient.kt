@@ -38,7 +38,8 @@ class HttpClient {
 
     private fun send(method: String, url: String, headers: Map<String, String>?, body: String?): HttpResponse {
         return try {
-            val requestBody = body?.toRequestBody(if (body.isEmpty()) null else "application/json".toMediaType())
+            val contentType = headers?.get("Content-Type") ?: "application/json"
+            val requestBody = body?.toRequestBody(if (body.isEmpty()) null else contentType.toMediaType())
             val requestBuilder = Request.Builder().url(url).method(method, requestBody)
             headers?.forEach { (key, value) -> requestBuilder.addHeader(key, value) }
             val response = client.newCall(requestBuilder.build()).execute()

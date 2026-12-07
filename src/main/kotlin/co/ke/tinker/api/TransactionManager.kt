@@ -23,9 +23,9 @@ class TransactionManager(
     authManager: AuthenticationManager,
 ) : BaseManager(config, httpClient, authManager) {
 
-    fun initiate(request: InitiatePaymentRequestDto): Transaction {
+    fun initiate(request: InitiatePaymentRequestDto, key: String? = null): Transaction {
         val payload = request.toMap()
-        val response = request("POST", Endpoints.PAYMENT_INITIATE_PATH, payload)
+        val response = request("POST", Endpoints.PAYMENT_INITIATE_PATH, payload, key?.let { LifecycleCodec.headers(it) } ?: emptyMap())
         return Transaction(response)
     }
 

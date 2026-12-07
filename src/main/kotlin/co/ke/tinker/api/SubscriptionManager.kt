@@ -65,11 +65,11 @@ class SubscriptionManager(
     }
 
     fun cancel(subscriptionId: String): Map<String, Any?> {
-        return request("POST", "${Endpoints.SUBSCRIPTION_BASE_PATH}/$subscriptionId/cancel", null)
+        return request("POST", "${Endpoints.SUBSCRIPTION_BASE_PATH}/${escapePath(subscriptionId)}/cancel", null)
     }
 
     fun uncancel(subscriptionId: String): Map<String, Any?> {
-        return request("POST", "${Endpoints.SUBSCRIPTION_BASE_PATH}/$subscriptionId/uncancel", null)
+        return request("POST", "${Endpoints.SUBSCRIPTION_BASE_PATH}/${escapePath(subscriptionId)}/uncancel", null)
     }
 
     fun listRenewalPrompts(subscriptionId: String? = null, page: Int? = null, pageSize: Int? = null): Map<String, Any?> =

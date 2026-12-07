@@ -7,6 +7,7 @@ import co.ke.tinker.model.lifecycle.Cancellation
 import co.ke.tinker.model.lifecycle.Payout
 import co.ke.tinker.model.lifecycle.Refund
 import co.ke.tinker.webhook.dto.CustomerEventDataDto
+import co.ke.tinker.webhook.dto.DisputeEventDataDto
 import co.ke.tinker.webhook.dto.EntitlementEventDataDto
 import co.ke.tinker.webhook.dto.InvoiceEventDataDto
 import co.ke.tinker.webhook.dto.OnboardingEventDataDto
@@ -63,6 +64,7 @@ class WebhookEvent(payload: Map<String, Any?>) {
     private val isPurchaseCompleted: Boolean get() = source == "payment" && type == "purchase.completed"
     val isInvoiceEvent: Boolean get() = source == "invoice"
     val isSettlementEvent: Boolean get() = source == "settlement"
+    val isDisputeEvent: Boolean get() = source == "dispute"
 
     val paymentData: PaymentEventDataDto? get() = data as? PaymentEventDataDto
     val subscriptionData: SubscriptionEventDataDto? get() = data as? SubscriptionEventDataDto
@@ -70,6 +72,7 @@ class WebhookEvent(payload: Map<String, Any?>) {
     val entitlementData: EntitlementEventDataDto? get() = data as? EntitlementEventDataDto
     val invoiceData: InvoiceEventDataDto? get() = data as? InvoiceEventDataDto
     val settlementData: SettlementEventDataDto? get() = data as? SettlementEventDataDto
+    val disputeData: DisputeEventDataDto? get() = data as? DisputeEventDataDto
 
     fun toTransaction(): Transaction? {
         if (!isPaymentEvent) {
@@ -83,10 +86,14 @@ class WebhookEvent(payload: Map<String, Any?>) {
         // Lifecycle resources and unknown versions stay separate from payment transactions.
         if (source == "payment") {
             if (type == "purchase.completed") return EntitlementEventDataDto.fromMap(data)
-            when (type) {
-                "checkout.cancellation.updated.v1" -> return lifecycleMapper.convertValue<Cancellation>(requireNotNull(data["resource"]))
-                "refund.updated.v1" -> return lifecycleMapper.convertValue<Refund>(requireNotNull(data["resource"]))
-                "withdrawal.updated.v1" -> return lifecycleMapper.convertValue<Payout>(requireNotNull(data["resource"]))
+            try {
+                when (type) {
+                    "checkout.cancellation.updated.v1" -> return lifecycleMapper.convertValue<Cancellation>(requireNotNull(data["resource"]))
+                    "refund.updated.v1" -> return lifecycleMapper.convertValue<Refund>(requireNotNull(data["resource"]))
+                    "withdrawal.updated.v1" -> return lifecycleMapper.convertValue<Payout>(requireNotNull(data["resource"]))
+                }
+            } catch (e: IllegalArgumentException) {
+                throw InvalidPayloadException("Invalid lifecycle resource: ${e.message}", ExceptionCode.INVALID_PAYLOAD)
             }
             if (type?.startsWith("checkout.cancellation.") == true || type?.startsWith("refund.") == true || type?.startsWith("withdrawal.") == true) return data
         }
@@ -95,6 +102,7 @@ class WebhookEvent(payload: Map<String, Any?>) {
             "payment" -> PaymentEventDataDto.fromMap(data)
             "subscription" -> SubscriptionEventDataDto.fromMap(data)
             "customer" -> CustomerEventDataDto.fromMap(data)
+            "dispute" -> DisputeEventDataDto.fromMap(data)
             "entitlement" -> EntitlementEventDataDto.fromMap(data)
             "invoice" -> InvoiceEventDataDto.fromMap(data)
             "settlement" -> SettlementEventDataDto.fromMap(data)

@@ -15,6 +15,7 @@ data class ManagedCheckout @JvmOverloads constructor(
     val idempotencyKey: String,
     val trialDays: Int = 0,
     val trialEnd: Instant? = null,
+    val entitlements: List<String>? = null,
 ) {
     fun toMap(): Map<String, Any?> = buildMap {
         put("external_customer_id", externalCustomerId)
@@ -28,5 +29,6 @@ data class ManagedCheckout @JvmOverloads constructor(
         put("idempotency_key", idempotencyKey)
         if (trialDays > 0) put("trial_days", trialDays)
         trialEnd?.let { put("trial_end", it.epochSecond) }
+        if (!entitlements.isNullOrEmpty()) put("entitlements", entitlements)
     }
 }
