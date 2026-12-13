@@ -85,7 +85,7 @@ The result arrives through `payment.*` webhooks. Apple Pay and Google Pay on the
 
 ### Any provider and capabilities
 
-`gateway` accepts a `Gateway` constant or any registered provider id string (`gatewayId = "futurepay"`). `Gateway.PESAPAL` is available. `.gateway` on the request DTOs is the id string (it was `Gateway?`, null for an unknown id). List providers, methods and features with `client.transactions().capabilities("KES", "KE")` (both arguments optional).
+`gateway` is optional on initiate (omit `gatewayId` to let routing pick) and accepts a `Gateway` constant or any registered provider id string (`gatewayId = "futurepay"`). `Gateway.PESAPAL` is available. `.gateway` on the request DTOs is the id string (it was `Gateway?`, null for an unknown id). List providers, methods and features with `client.transactions().capabilities("KES", "KE")` (both arguments optional).
 
 Statuses are `pending`, `authorised`, `success` (the API's `completed` maps here), `failed`, `blocked`, `refunded`, `partially_refunded`, `cancelled`, `expired` and `reversed`. An unknown future status becomes `PaymentStatus.UNKNOWN`; read the value as sent from `rawStatus` on `Transaction`, `QueryDataDto` and `InitiationDataDto`.
 
@@ -312,7 +312,7 @@ val transaction = event.toTransaction() // null for setup/lifecycle events
 
 Verify the signature before consuming fields or converting the event to a transaction; reuse the parsed event rather than reading the request body twice. Deduplicate by event ID. The SDK verifies HMAC-SHA256 over the envelope excluding `security`, using the server's field order, map ordering and escaping.
 
-After verification, acknowledge `setup.webhook_test` (`source: onboarding`) with HTTP 200, 202 or 204; it needs no payment lookup or fulfillment. The signed lifecycle events `refund.updated.v1`, `withdrawal.updated.v1` and `checkout.cancellation.updated.v1` carry `data.resource` with `source: payment`. Their typed resources never convert into payment transactions. Poll request IDs if delivery is delayed. `dispute.*` events (`source: dispute`) parse to `DisputeEventDataDto`. `initiate(request, key)` takes an optional idempotency key.
+After verification, acknowledge `setup.webhook_test` (`source: onboarding`) with HTTP 200, 202 or 204; it needs no payment lookup or fulfillment. The signed lifecycle events `refund.updated.v1`, `withdrawal.updated.v1` and `checkout.cancellation.updated.v1` carry `data.resource` with `source: payment`. Their typed resources never convert into payment transactions. Poll request IDs if delivery is delayed. `dispute.*` events (`source: dispute`) parse to `DisputeEventDataDto`; the amount is `amountMinor / 10^amountExponent`. `initiate(request, key)` takes an optional idempotency key.
 
 ## Errors and response metadata
 

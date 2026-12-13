@@ -10,6 +10,7 @@ data class DisputeEventDataDto(
     val submissionId: String? = null,
     val submissionType: String? = null,
     val submissionStatus: String? = null,
+    val amountExponent: Int? = null,
 ) {
     companion object {
         fun fromMap(data: Map<String, Any?>): DisputeEventDataDto = DisputeEventDataDto(
@@ -18,6 +19,7 @@ data class DisputeEventDataDto(
             occurredAt = data["occurred_at"] as? String,
             deadlineAt = data["deadline_at"] as? String,
             amountMinor = (data["amount_minor"] as? Number)?.toLong(),
+            amountExponent = (data["amount_exponent"] as? Number)?.toInt(),
             currency = data["currency"] as? String,
             submissionId = data["submission_id"] as? String,
             submissionType = data["submission_type"] as? String,
@@ -31,6 +33,7 @@ data class DisputeEventDataDto(
         "occurred_at" to occurredAt,
         "deadline_at" to deadlineAt,
         "amount_minor" to amountMinor,
+        "amount_exponent" to amountExponent,
         "currency" to currency,
         "submission_id" to submissionId,
         "submission_type" to submissionType,

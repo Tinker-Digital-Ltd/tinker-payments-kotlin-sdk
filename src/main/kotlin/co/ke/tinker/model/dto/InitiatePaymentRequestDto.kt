@@ -5,7 +5,7 @@ import co.ke.tinker.enums.Gateway
 data class InitiatePaymentRequestDto(
     val amount: Double,
     val currency: String,
-    val gatewayId: String,
+    val gatewayId: String? = null,
     val merchantReference: String,
     val returnUrl: String,
     val customerPhone: String? = null,
@@ -37,17 +37,17 @@ data class InitiatePaymentRequestDto(
         presentedOfferingId: String? = null,
     ) : this(amount, currency, gateway.value, merchantReference, returnUrl, customerPhone, customerEmail, transactionDesc, metadata, paymentMethod, customerName, country, productId, externalCustomerId, presentedOfferingId)
 
-    val gateway: String get() = gatewayId
+    val gateway: String? get() = gatewayId
 
     fun toMap(): Map<String, Any?> {
         val payload = mutableMapOf<String, Any?>(
             "amount" to amount,
             "currency" to currency,
-            "gateway" to gatewayId,
             "merchantReference" to merchantReference,
             "returnUrl" to returnUrl,
         )
 
+        gatewayId?.let { payload["gateway"] = it }
         customerPhone?.let { payload["customerPhone"] = it }
         customerEmail?.let { payload["customerEmail"] = it }
         customerName?.let { payload["customerName"] = it }

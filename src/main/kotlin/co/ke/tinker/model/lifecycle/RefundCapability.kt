@@ -13,4 +13,5 @@ data class RefundCapability(
     @JsonProperty("execution") val execution: String,
     @JsonProperty("unavailable_reason") val unavailableReason: String? = null,
     @JsonProperty("partial_execution") val partialExecution: String? = null,
+    @JsonProperty("amount_decimals") val amountDecimals: Int? = null,
 )

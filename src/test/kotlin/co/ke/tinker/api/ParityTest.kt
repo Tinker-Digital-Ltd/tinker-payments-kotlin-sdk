@@ -5,6 +5,7 @@ import co.ke.tinker.model.dto.CreateSubscriptionRequestDto
 import co.ke.tinker.model.dto.InitiatePaymentRequestDto
 import co.ke.tinker.model.dto.ManagedCheckout
 import co.ke.tinker.model.dto.SubscriptionCustomerDto
+import co.ke.tinker.model.lifecycle.RefundCapability
 import co.ke.tinker.webhook.WebhookHandler
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.sun.net.httpserver.Headers
@@ -101,14 +102,30 @@ class ParityTest {
     }
 
     @Test
+    fun initiateOmitsAnUnsetGateway() {
+        client.transactions().initiate(InitiatePaymentRequestDto(amount = 1.234, currency = "KWD", merchantReference = "m1", returnUrl = "https://e.com"))
+        assertFalse(bodies.last()!!.containsKey("gateway"))
+        assertEquals(1.234, bodies.last()!!["amount"])
+    }
+
+    @Test
+    fun refundCapabilityKeepsAmountDecimals() {
+        val json = """{"supported":true,"partial":true,"reasons":[],"max_amount":1.234,"review_required":false,"execution":"manual","amount_decimals":3,"unavailable_reason":"collection_unposted"}"""
+        val capability = mapper.readValue(json, RefundCapability::class.java)
+        assertEquals(3, capability.amountDecimals)
+        assertEquals("collection_unposted", capability.unavailableReason)
+    }
+
+    @Test
     fun parsesDisputeWebhooks() {
         val handler = WebhookHandler()
-        val opened = handler.handle("""{"id":"e","type":"dispute.opened","source":"dispute","data":{"dispute_case_id":"d1","occurred_at":"2026-12-07T10:00:00Z","normalized_case_status":"open","deadline_at":null,"amount_minor":5000,"currency":"KES"}}""")
+        val opened = handler.handle("""{"id":"e","type":"dispute.opened","source":"dispute","data":{"dispute_case_id":"d1","occurred_at":"2026-12-07T10:00:00Z","normalized_case_status":"open","deadline_at":null,"amount_minor":5000,"amount_exponent":2,"currency":"KES"}}""")
         assertTrue(opened.isDisputeEvent)
         val dispute = opened.disputeData!!
         assertEquals("d1", dispute.disputeCaseId)
         assertEquals("open", dispute.normalizedCaseStatus)
         assertEquals(5000L, dispute.amountMinor)
+        assertEquals(2, dispute.amountExponent)
         assertEquals("KES", dispute.currency)
         assertNull(dispute.deadlineAt)
         val pending = handler.handle("""{"id":"e","type":"dispute.accept_pending","source":"dispute","data":{"dispute_case_id":"d1","submission_id":"s1","submission_type":"accept","submission_status":"pending","normalized_case_status":"open"}}""")
