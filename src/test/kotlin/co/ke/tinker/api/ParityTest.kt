@@ -36,6 +36,7 @@ class ParityTest {
     private val authContentTypes = mutableListOf<String?>()
     private val authBodies = mutableListOf<String>()
     private val paths = mutableListOf<String>()
+    private val queries = mutableListOf<String?>()
     private val headers = mutableListOf<Headers>()
     private val bodies = mutableListOf<Map<*, *>?>()
 
@@ -51,6 +52,7 @@ class ParityTest {
                 response = authReply
             } else {
                 paths.add(exchange.requestURI.rawPath)
+                queries.add(exchange.requestURI.rawQuery)
                 headers.add(exchange.requestHeaders)
                 bodies.add(if (body.isEmpty()) null else mapper.readValue(body, Map::class.java))
                 response = reply
@@ -80,6 +82,16 @@ class ParityTest {
         assertEquals("op1", pending.operationId)
         assertEquals("executing", pending.executionStatus)
         assertNull(pending.initiationData)
+    }
+
+    @Test
+    fun listsSendOptionalFilters() {
+        reply = """{"success":true,"data":[]}"""
+        client.subscriptions().list()
+        client.subscriptions().list(limit = 5, status = "past_due")
+        client.products().list()
+        client.products().list(500, "one_time")
+        assertEquals(listOf(null, "limit=5&status=past_due", null, "limit=500&type=one_time"), queries)
     }
 
     @Test

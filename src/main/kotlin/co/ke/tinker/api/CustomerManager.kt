@@ -28,6 +28,7 @@ class CustomerManager(
         val body = mutableMapOf<String, Any?>()
         duration?.let { body["duration"] = it }
         endTime?.let { body["end_time"] = it }
+        if (body.isEmpty()) body["lifetime"] = true
         return request("POST", "${entitlementPath(externalCustomerId, identifier)}/promotional", body)
     }
 

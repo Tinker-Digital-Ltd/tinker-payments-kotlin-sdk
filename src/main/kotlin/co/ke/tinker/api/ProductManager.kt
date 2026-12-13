@@ -11,7 +11,8 @@ class ProductManager(
     authManager: AuthenticationManager,
 ) : BaseManager(config, httpClient, authManager) {
 
-    fun list(): List<Map<String, Any?>> = requestList(Endpoints.PRODUCTS_PATH)
+    fun list(limit: Int? = null, type: String? = null): List<Map<String, Any?>> =
+        requestList(withQuery(Endpoints.PRODUCTS_PATH, "limit" to limit, "type" to type))
 
     fun create(request: Map<String, Any?>): Map<String, Any?> = request("POST", Endpoints.PRODUCTS_PATH, request)
 

@@ -166,7 +166,7 @@ val subscription = subscriptions.create(
         customer = SubscriptionCustomerDto("cust_123", "Jane Doe", email = "customer@example.com"),
     ),
 )
-subscriptions.list(planId = "plan_123", externalCustomerId = "cust_123") // both optional
+subscriptions.list(planId = "plan_123", externalCustomerId = "cust_123", limit = 100, status = "active") // all optional
 subscriptions.updatePlan("plan_123", CreateSubscriptionPlanRequestDto("Pro", 10.0, "EUR", listOf("monthly")))
 subscriptions.deletePlan("plan_123")
 subscriptions.listInvoices("sub_123", 1, 25) // all optional
@@ -286,7 +286,7 @@ Catalogue and reporting:
 ```kotlin
 val pro = client.entitlements().create(mapOf("identifier" to "pro", "display_name" to "Pro"))
 client.entitlements().attachProducts(pro["id"] as String, listOf(productId)) // also detachProducts, list, get, update, delete
-client.products().create(mapOf("name" to "Credit pack", "price" to 5, "currency" to "USD", "access_period" to "P30D")) // list, get, update
+client.products().create(mapOf("name" to "Credit pack", "price" to 5, "currency" to "USD", "access_period" to "P30D")) // list (optional limit, type), get, update
 client.offerings().create(mapOf("identifier" to "default", "is_current" to true, "packages" to listOf(mapOf("identifier" to "monthly", "product_id" to productId)))) // list, get, update, delete
 client.experiments().create(mapOf("name" to "Price test", "control_offering_id" to a, "treatment_offering_id" to b)) // list, get, stop; control_offering_id and treatment_offering_id are null once an offering is deleted, so read control_offering_identifier and treatment_offering_identifier; result variants carry revenue_by_currency (currency, revenue, purchases)
 client.integrations().put("slack", mapOf("secret" to webhookUrl, "enabled" to true)) // list, delete, test (kind: slack, segment, mixpanel)

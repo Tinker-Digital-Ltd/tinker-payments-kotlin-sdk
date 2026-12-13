@@ -70,6 +70,8 @@ class AccessApiTest {
         expect("GET", "merchant/customers/c1/entitlements/pro")
         client.customers().grantPromotionalEntitlement("c1", "pro", duration = "P7D")
         expect("POST", "merchant/customers/c1/entitlements/pro/promotional", mapOf("duration" to "P7D"))
+        client.customers().grantPromotionalEntitlement("c1", "pro")
+        expect("POST", "merchant/customers/c1/entitlements/pro/promotional", mapOf("lifetime" to true))
         client.customers().revokePromotionalEntitlements("c1", "pro")
         expect("POST", "merchant/customers/c1/entitlements/pro/revoke_promotionals")
         client.customers().alias("c1", "\$anonymous:9")

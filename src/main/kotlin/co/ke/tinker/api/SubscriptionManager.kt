@@ -46,21 +46,20 @@ class SubscriptionManager(
     }
 
     @Suppress("UNCHECKED_CAST")
-    fun list(planId: String? = null, externalCustomerId: String? = null): List<Map<String, Any?>> {
-        val query = mutableListOf<String>()
-        if (!planId.isNullOrBlank()) {
-            query.add("plan_id=${URLEncoder.encode(planId, Charsets.UTF_8.name())}")
-        }
-        if (!externalCustomerId.isNullOrBlank()) {
-            query.add("external_customer_id=${URLEncoder.encode(externalCustomerId, Charsets.UTF_8.name())}")
-        }
-
-        var endpoint = Endpoints.SUBSCRIPTION_BASE_PATH
-        if (query.isNotEmpty()) {
-            endpoint += "?${query.joinToString("&")}"
-        }
-
-        val wrapped = request("GET", endpoint, null)
+    fun list(
+        planId: String? = null,
+        externalCustomerId: String? = null,
+        limit: Int? = null,
+        status: String? = null,
+    ): List<Map<String, Any?>> {
+        val path = withQuery(
+            Endpoints.SUBSCRIPTION_BASE_PATH,
+            "plan_id" to planId?.takeIf { it.isNotBlank() },
+            "external_customer_id" to externalCustomerId?.takeIf { it.isNotBlank() },
+            "limit" to limit,
+            "status" to status,
+        )
+        val wrapped = request("GET", path, null)
         return wrapped["value"] as? List<Map<String, Any?>> ?: emptyList()
     }
 
