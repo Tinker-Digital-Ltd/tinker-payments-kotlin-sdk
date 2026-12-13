@@ -89,6 +89,7 @@ class LifecycleTest {
                 assertEquals(row["status"].asInt(), error.httpStatus)
                 assertEquals(row.at("/response/error/code").asText(), error.errorCode)
                 assertJson(row["response"], mapper.valueToTree(error.details))
+                assertJson(row["response"]["error"]["details"] ?: mapper.createObjectNode(), mapper.valueToTree(error.errorDetails))
             }
         } finally {
             server.stop(0)

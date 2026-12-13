@@ -1,13 +1,13 @@
 # Changelog
 
-## 0.6.0
+## Unreleased
 
-### Added
+Requires the next backend release.
 
-- `DisputeEventDataDto.amountExponent`.
-- `RefundCapability.amountDecimals`.
-- Initiate without a gateway.
-
-### Changed
-
-- `InitiatePaymentRequestDto.gateway` and `gatewayId` are now `String?`.
+- Dispute `amountExponent`; `RefundCapability.amountDecimals`.
+- Initiate without a gateway; `operationId` and `executionStatus` while an initiation is processing.
+- `ApiException.errorDetails` (`details`, the whole body, is deprecated).
+- Token failures carry the HTTP status and error code.
+- Initiate sends `product_id`, `external_customer_id`, `presented_offering_id`.
+- A non-JSON success response throws `InvalidPayloadException`; an empty one no longer does.
+- A bad idempotency key throws `InvalidPayloadException`, now an `IllegalArgumentException`.

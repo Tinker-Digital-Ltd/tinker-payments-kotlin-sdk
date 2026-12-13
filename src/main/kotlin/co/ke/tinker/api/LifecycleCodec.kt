@@ -1,5 +1,6 @@
 package co.ke.tinker.api
 
+import co.ke.tinker.exception.InvalidPayloadException
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.module.kotlin.convertValue
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
@@ -19,8 +20,8 @@ internal object LifecycleCodec {
 
     fun headers(key: String): Map<String, String> {
         val normalized = key.trim()
-        require(normalized.isNotEmpty() && normalized.toByteArray(StandardCharsets.UTF_8).size <= 255) {
-            "Idempotency-Key must contain 1 to 255 UTF-8 bytes"
+        if (normalized.isEmpty() || normalized.toByteArray(StandardCharsets.UTF_8).size > 255 || normalized.any { it == '\r' || it == '\n' }) {
+            throw InvalidPayloadException("Idempotency-Key must contain 1 to 255 UTF-8 bytes")
         }
         return mapOf("Idempotency-Key" to normalized)
     }

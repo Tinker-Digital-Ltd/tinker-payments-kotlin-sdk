@@ -14,6 +14,7 @@ data class HttpResponse(
     private val objectMapper = ObjectMapper().registerModule(KotlinModule.Builder().build())
 
     fun getJson(): Map<String, Any?> {
+        if (body.isBlank()) return emptyMap()
         return try {
             objectMapper.readValue<Map<String, Any?>>(body)
         } catch (e: Exception) {

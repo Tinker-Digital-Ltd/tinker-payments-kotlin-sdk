@@ -1,6 +1,9 @@
 package co.ke.tinker.api
 
 import co.ke.tinker.Payments
+import co.ke.tinker.exception.AuthenticationException
+import co.ke.tinker.exception.InvalidPayloadException
+import co.ke.tinker.exception.NetworkException
 import co.ke.tinker.model.dto.CreateSubscriptionRequestDto
 import co.ke.tinker.model.dto.InitiatePaymentRequestDto
 import co.ke.tinker.model.dto.ManagedCheckout
@@ -25,6 +28,10 @@ import javax.crypto.spec.SecretKeySpec
 class ParityTest {
     private lateinit var server: HttpServer
     private lateinit var client: Payments
+    private var status = 200
+    private var reply = """{"success":true,"data":{"ok":true}}"""
+    private var authStatus = 200
+    private var authReply = """{"token":"token","expires_in":3600}"""
     private val mapper = ObjectMapper()
     private val authContentTypes = mutableListOf<String?>()
     private val authBodies = mutableListOf<String>()
@@ -41,15 +48,16 @@ class ParityTest {
             if (exchange.requestURI.path.endsWith("/auth/token")) {
                 authContentTypes.add(exchange.requestHeaders.getFirst("Content-Type"))
                 authBodies.add(body)
-                response = """{"token":"token","expires_in":3600}"""
+                response = authReply
             } else {
                 paths.add(exchange.requestURI.rawPath)
                 headers.add(exchange.requestHeaders)
                 bodies.add(if (body.isEmpty()) null else mapper.readValue(body, Map::class.java))
-                response = """{"success":true,"data":{"ok":true}}"""
+                response = reply
             }
             val bytes = response.toByteArray(Charsets.UTF_8)
-            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            val code = if (exchange.requestURI.path.endsWith("/auth/token")) authStatus else status
+            exchange.sendResponseHeaders(code, if (bytes.isEmpty()) -1L else bytes.size.toLong())
             exchange.responseBody.write(bytes)
             exchange.close()
         }
@@ -60,6 +68,47 @@ class ParityTest {
     @AfterEach
     fun tearDown() {
         if (::server.isInitialized) server.stop(0)
+    }
+
+    @Test
+    fun initiateStillProcessingExposesOperation() {
+        val request = InitiatePaymentRequestDto(amount = 1.0, currency = "KES", merchantReference = "m1", returnUrl = "https://e.com")
+        assertNull(client.transactions().initiate(request).operationId)
+        status = 202
+        reply = """{"success":true,"data":{"operation_id":"op1","execution_status":"executing","retry_allowed":false}}"""
+        val pending = client.transactions().initiate(request, "key")
+        assertEquals("op1", pending.operationId)
+        assertEquals("executing", pending.executionStatus)
+        assertNull(pending.initiationData)
+    }
+
+    @Test
+    fun nonJsonSuccessResponseIsAnInvalidPayload() {
+        status = 204
+        reply = ""
+        client.metrics().get()
+        status = 200
+        reply = "<html>"
+        assertThrows(InvalidPayloadException::class.java) { client.metrics().get() }
+    }
+
+    @Test
+    fun nonJsonTokenResponseIsAnInvalidPayload() {
+        authReply = "<html>"
+        assertThrows(InvalidPayloadException::class.java) { client.metrics().get() }
+    }
+
+    @Test
+    fun tokenFailuresCarryStatusAndErrorCode() {
+        authStatus = 401
+        authReply = """{"success":false,"error":{"code":"UNAUTHORIZED","message":"bad"}}"""
+        val rejected = assertThrows(AuthenticationException::class.java) { client.metrics().get() }
+        assertEquals(401, rejected.httpStatus)
+        assertEquals("UNAUTHORIZED", rejected.errorCode)
+        authStatus = 502
+        authReply = "<html>"
+        val gateway = assertThrows(NetworkException::class.java) { client.metrics().get() }
+        assertEquals(502, gateway.httpStatus)
     }
 
     @Test
@@ -77,7 +126,7 @@ class ParityTest {
         assertEquals("key-1", headers[0].getFirst("Idempotency-Key"))
         client.transactions().initiate(request)
         assertNull(headers[1].getFirst("Idempotency-Key"))
-        assertThrows(IllegalArgumentException::class.java) { client.transactions().initiate(request, " ") }
+        assertThrows(InvalidPayloadException::class.java) { client.transactions().initiate(request, " ") }
     }
 
     @Test

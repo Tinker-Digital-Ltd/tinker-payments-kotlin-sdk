@@ -5,7 +5,7 @@ import co.ke.tinker.enums.Gateway
 data class InitiatePaymentRequestDto(
     val amount: Double,
     val currency: String,
-    val gatewayId: String? = null,
+    val gatewayId: String = "",
     val merchantReference: String,
     val returnUrl: String,
     val customerPhone: String? = null,
@@ -37,7 +37,7 @@ data class InitiatePaymentRequestDto(
         presentedOfferingId: String? = null,
     ) : this(amount, currency, gateway.value, merchantReference, returnUrl, customerPhone, customerEmail, transactionDesc, metadata, paymentMethod, customerName, country, productId, externalCustomerId, presentedOfferingId)
 
-    val gateway: String? get() = gatewayId
+    val gateway: String get() = gatewayId
 
     fun toMap(): Map<String, Any?> {
         val payload = mutableMapOf<String, Any?>(
@@ -47,7 +47,7 @@ data class InitiatePaymentRequestDto(
             "returnUrl" to returnUrl,
         )
 
-        gatewayId?.let { payload["gateway"] = it }
+        if (gatewayId.isNotBlank()) payload["gateway"] = gatewayId
         customerPhone?.let { payload["customerPhone"] = it }
         customerEmail?.let { payload["customerEmail"] = it }
         customerName?.let { payload["customerName"] = it }
@@ -55,9 +55,9 @@ data class InitiatePaymentRequestDto(
         transactionDesc?.let { payload["transactionDesc"] = it }
         metadata?.let { payload["metadata"] = it }
         paymentMethod?.let { payload["paymentMethod"] = it }
-        productId?.let { payload["productId"] = it }
-        externalCustomerId?.let { payload["externalCustomerId"] = it }
-        presentedOfferingId?.let { payload["presentedOfferingId"] = it }
+        productId?.let { payload["product_id"] = it }
+        externalCustomerId?.let { payload["external_customer_id"] = it }
+        presentedOfferingId?.let { payload["presented_offering_id"] = it }
 
         return payload
     }

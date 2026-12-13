@@ -8,6 +8,9 @@ open class ApiException @JvmOverloads constructor(
     headers: Map<String, List<String>> = emptyMap(),
 ) : RuntimeException(message) {
     private val error = details?.get("error") as? Map<*, *> ?: emptyMap<Any, Any>()
+
+    @Suppress("UNCHECKED_CAST")
+    val errorDetails: Map<String, Any?> = error["details"] as? Map<String, Any?> ?: emptyMap()
     val errorCode: String? = error["code"] as? String
     val providerCode: String? = error["provider_code"] as? String
     val requestId: String? = (error["request_id"] as? String)?.takeIf { it.isNotEmpty() }

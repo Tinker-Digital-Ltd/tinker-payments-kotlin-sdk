@@ -166,10 +166,10 @@ class AccessApiTest {
     @Test
     fun initiateRequestCarriesProductFields() {
         val map = InitiatePaymentRequestDto(10.0, "KES", "mpesa", "R1", "https://x.test", productId = "p1", externalCustomerId = "c1", presentedOfferingId = "default").toMap()
-        assertEquals("p1", map["productId"])
-        assertEquals("c1", map["externalCustomerId"])
-        assertEquals("default", map["presentedOfferingId"])
-        assertFalse(InitiatePaymentRequestDto(10.0, "KES", "mpesa", "R1", "https://x.test").toMap().containsKey("productId"))
+        assertEquals("p1", map["product_id"])
+        assertEquals("c1", map["external_customer_id"])
+        assertEquals("default", map["presented_offering_id"])
+        assertFalse(InitiatePaymentRequestDto(10.0, "KES", "mpesa", "R1", "https://x.test").toMap().containsKey("product_id"))
     }
 
     @Test

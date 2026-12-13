@@ -3,6 +3,7 @@ package co.ke.tinker.auth
 import co.ke.tinker.config.Configuration
 import co.ke.tinker.exception.AuthenticationException
 import co.ke.tinker.exception.ExceptionCode
+import co.ke.tinker.exception.InvalidPayloadException
 import co.ke.tinker.exception.NetworkException
 import co.ke.tinker.http.HttpClient
 import co.ke.tinker.http.HttpResponse
@@ -46,11 +47,22 @@ class AuthenticationManager(
             )
             val body = "credentials=${URLEncoder.encode(encodedCredentials, StandardCharsets.UTF_8.name())}"
             val response: HttpResponse = httpClient.post(config.authUrl, headers, body)
-            val result = response.getJson()
+            val result = try {
+                if (response.statusCode >= 400 && response.body.isBlank()) throw InvalidPayloadException("Empty response body")
+                response.getJson()
+            } catch (e: InvalidPayloadException) {
+                if (response.statusCode < 400) throw e
+                throw NetworkException("Failed to authenticate: ${e.message}", ExceptionCode.AUTHENTICATION_ERROR, e, response.statusCode)
+            }
             val authData = extractAuthData(result)
 
-            if (response.statusCode >= 400) {
-                throw AuthenticationException(extractErrorMessage(result), ExceptionCode.AUTHENTICATION_ERROR)
+            if (response.statusCode >= 400 || result["success"] == false) {
+                throw AuthenticationException(
+                    extractErrorMessage(result),
+                    ExceptionCode.AUTHENTICATION_ERROR,
+                    response.statusCode,
+                    (result["error"] as? Map<*, *>)?.get("code") as? String,
+                )
             }
 
             val tokenValue = authData["token"] as? String
@@ -66,6 +78,8 @@ class AuthenticationManager(
             throw e
         } catch (e: NetworkException) {
             throw e
+        } catch (e: InvalidPayloadException) {
+            throw e
         } catch (e: Exception) {
             throw NetworkException("Failed to authenticate: ${e.message}", ExceptionCode.AUTHENTICATION_ERROR, e)
         }
@@ -74,9 +88,6 @@ class AuthenticationManager(
     private fun extractAuthData(result: Map<String, Any?>): Map<String, Any?> {
         if (result.containsKey("success")) {
             lastMeta = ApiMeta.fromMap(result["meta"] as? Map<String, Any?>)
-            if (result["success"] == false) {
-                throw AuthenticationException(extractErrorMessage(result), ExceptionCode.AUTHENTICATION_ERROR)
-            }
             return result["data"] as? Map<String, Any?> ?: emptyMap()
         }
         return result

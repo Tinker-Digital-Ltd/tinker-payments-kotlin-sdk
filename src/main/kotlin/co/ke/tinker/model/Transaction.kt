@@ -6,6 +6,8 @@ import co.ke.tinker.model.dto.InitiationDataDto
 import co.ke.tinker.model.dto.QueryDataDto
 
 class Transaction(data: Map<String, Any?>) {
+    val operationId: String? = data["operation_id"] as? String
+    val executionStatus: String? = data["execution_status"] as? String
     val status: PaymentStatus
     val initiationData: InitiationDataDto?
     val queryData: QueryDataDto?
