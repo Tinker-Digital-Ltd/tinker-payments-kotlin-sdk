@@ -1,8 +1,6 @@
 # Changelog
 
-## Unreleased
-
-Requires the next backend release.
+## 0.6.0 - 2026-12-13
 
 - Dispute `amountExponent`; `RefundCapability.amountDecimals`.
 - Initiate without a gateway; `operationId` and `executionStatus` while an initiation is processing.
